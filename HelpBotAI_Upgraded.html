@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HelpBot AI Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins,sans-serif}
+body{background:linear-gradient(135deg,#0f172a,#1e293b,#020617);height:100vh;display:flex;justify-content:center;align-items:center;color:#fff}
+body.light{background:linear-gradient(135deg,#e2e8f0,#f8fafc,#cbd5e1);color:#111}
+.container{width:95%;max-width:1200px;height:92vh;display:flex;background:rgba(255,255,255,.08);backdrop-filter:blur(18px);border-radius:24px;overflow:hidden}
+.sidebar{width:280px;padding:20px;overflow:auto;border-right:1px solid rgba(255,255,255,.1)}
+.sidebar h2{color:#38bdf8;margin-bottom:10px}
+.suggest{padding:12px;margin:8px 0;background:rgba(255,255,255,.08);border-radius:12px;cursor:pointer}
+.chat-section{flex:1;display:flex;flex-direction:column}
+.header{display:flex;justify-content:space-between;padding:20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.controls button,.send{padding:10px 15px;border:none;border-radius:10px;cursor:pointer}
+.chat-box{flex:1;padding:20px;overflow:auto}
+.message{max-width:75%;padding:14px;margin:10px 0;border-radius:16px}
+.user{margin-left:auto;background:#38bdf8}
+.bot{background:rgba(255,255,255,.12)}
+.input-area{display:flex;gap:10px;padding:15px}
+input{flex:1;padding:14px;border:none;border-radius:12px}
+.typing{display:none;padding-left:20px}
+.typing span{font-size:28px;animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes b{50%{transform:translateY(-5px)}}
+.stat{margin-top:15px;padding:10px;background:rgba(255,255,255,.08);border-radius:12px}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="sidebar">
+<h2>Suggested Questions</h2>
+<div class="suggest">What is Artificial Intelligence?</div>
+<div class="suggest">What is Machine Learning?</div>
+<div class="suggest">What is Deep Learning?</div>
+<div class="suggest">What is NLP?</div>
+<div class="suggest">What is Computer Vision?</div>
+<div class="suggest">What is Generative AI?</div>
+<div class="suggest">What is Prompt Engineering?</div>
+<div class="suggest">What is ChatGPT?</div>
+<div class="stat">Messages: <span id="msgCount">0</span></div>
+<div class="stat">Answers: <span id="ansCount">0</span></div>
+</div>
+
+<div class="chat-section">
+<div class="header">
+<h2>🤖 HelpBot AI Pro</h2>
+<div class="controls">
+<button onclick="toggleTheme()">Theme</button>
+<button onclick="clearChat()">Clear</button>
+<button onclick="exportChat()">Export</button>
+</div>
+</div>
+
+<div id="chatBox" class="chat-box">
+<div class="message bot">👋 Welcome! Ask me anything about AI, ML, NLP, Deep Learning, Computer Vision or Generative AI.</div>
+</div>
+
+<div id="typing" class="typing"><span>.</span><span>.</span><span>.</span></div>
+
+<div class="input-area">
+<input id="userInput" placeholder="Ask an AI question...">
+<button class="send" onclick="startVoice()">🎤</button>
+<button class="send" onclick="sendMessage()">Send</button>
+</div>
+</div>
+</div>
+
+<script>
+const faqs={
+"artificial intelligence":"AI is the simulation of human intelligence by machines.",
+"machine learning":"Machine Learning allows systems to learn from data.",
+"deep learning":"Deep Learning uses multi-layer neural networks.",
+"nlp":"Natural Language Processing helps computers understand language.",
+"computer vision":"Computer Vision helps machines understand images and videos.",
+"generative ai":"Generative AI creates text, images, code and audio.",
+"chatgpt":"ChatGPT is an AI chatbot developed by OpenAI.",
+"prompt engineering":"Prompt Engineering is designing effective prompts for AI.",
+"neural network":"Neural networks are inspired by the human brain.",
+"data science":"Data science extracts insights from data."
+};
+
+let messages=0,answers=0;
+
+function similarity(a,b){
+a=a.toLowerCase().split(" ");
+b=b.toLowerCase().split(" ");
+let common=a.filter(x=>b.includes(x));
+return common.length/Math.max(a.length,b.length);
+}
+
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="message "+type;
+div.innerHTML=text;
+chatBox.appendChild(div);
+chatBox.scrollTop=chatBox.scrollHeight;
+localStorage.setItem("helpbotchat",chatBox.innerHTML);
+}
+
+function sendMessage(){
+let text=userInput.value.trim();
+if(!text)return;
+addMessage(text,"user");
+messages++; msgCount.innerText=messages;
+userInput.value="";
+typing.style.display="block";
+
+setTimeout(()=>{
+typing.style.display="none";
+let response="I couldn't find an exact answer. Try asking about AI, ML, NLP, Computer Vision or Generative AI.";
+let best=0;
+for(let key in faqs){
+let s=similarity(text,key);
+if(s>best){best=s;response=faqs[key];}
+}
+addMessage(response,"bot");
+answers++; ansCount.innerText=answers;
+},800);
+}
+
+function startVoice(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert("Voice input not supported");return;}
+const r=new SR(); r.start();
+r.onresult=e=>userInput.value=e.results[0][0].transcript;
+}
+
+function toggleTheme(){
+document.body.classList.toggle("light");
+localStorage.setItem("theme",document.body.classList.contains("light"));
+}
+
+function clearChat(){
+localStorage.removeItem("helpbotchat");
+chatBox.innerHTML="";
+}
+
+function exportChat(){
+let blob=new Blob([chatBox.innerText],{type:"text/plain"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="HelpBotAI_Chat.txt";
+a.click();
+}
+
+window.onload=()=>{
+const saved=localStorage.getItem("helpbotchat");
+if(saved) chatBox.innerHTML=saved;
+if(localStorage.getItem("theme")==="true") document.body.classList.add("light");
+}
+
+document.querySelectorAll(".suggest").forEach(x=>x.onclick=()=>{userInput.value=x.innerText;sendMessage();});
+userInput.addEventListener("keypress",e=>{if(e.key==="Enter")sendMessage();});
+</script>
+</body>
+</html>
